@@ -1,4 +1,4 @@
-Trajectory controller based on the approach presented in [Chen et al. (2019)](https://doi.org/10.1016/j.ast.2019.02.034) with the assumption that the virtual target point is not moving independent of the UAV. 
+Trajectory controller based on the approach presented in [Chen et al. (2019)](https://doi.org/10.1016/j.ast.2019.02.034) with the assumption that the virtual target point is not moving independent of the UAV which works for both VTOLs and quadcopters. 
 
 
 ![Overview](docs/img/overview1.gif)

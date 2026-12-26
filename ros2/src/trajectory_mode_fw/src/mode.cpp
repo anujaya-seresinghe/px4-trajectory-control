@@ -32,6 +32,8 @@ constexpr GuidanceParamDef kGuidanceParams[] = {
 	{"TRAJ_SMC_ALPHA", "traj_smc_alpha", 1.4, 1.01, 1.99, "Sliding mode exponent alpha"},
 	{"TRAJ_SMC_BETA", "traj_smc_beta", 0.12, 0.001, 10.0, "Sliding mode gain beta"},
 	{"TRAJ_SMC_EPS", "traj_smc_eps", 0.05, 0.0, 10.0, "Sliding mode switching gain epsilon"},
+	// Fixed-wing only (no PX4 equivalent): boundary layer of the switching term, 0 = sign(s) like PX4
+	{"TRAJ_SMC_PHI", "traj_smc_phi", 0.1, 0.0, 1.0, "Sliding mode boundary layer phi [rad]"},
 	{"TRAJ_R_STAR", "traj_r_star", 15.0, 1.0, 200.0, "Virtual target distance r* [m]"},
 	{"TRAJ_K_LONG", "traj_k_long", 0.5, 0.0, 10.0, "Longitudinal speed gain"},
 	{"TRAJ_A_M_MAX", "traj_a_m_max", 2.0, 0.0, 20.0, "Lateral acceleration limit [m/s^2]"},
@@ -259,6 +261,7 @@ FwControllerParams TrajectoryModeFw::readParams()
 	p.guidance.alpha = static_cast<float>(_node.get_parameter("traj_smc_alpha").as_double());
 	p.guidance.beta = static_cast<float>(_node.get_parameter("traj_smc_beta").as_double());
 	p.guidance.epsilon = static_cast<float>(_node.get_parameter("traj_smc_eps").as_double());
+	p.guidance.phi = static_cast<float>(_node.get_parameter("traj_smc_phi").as_double());
 	p.guidance.r_star = static_cast<float>(_node.get_parameter("traj_r_star").as_double());
 	p.guidance.k_long = static_cast<float>(_node.get_parameter("traj_k_long").as_double());
 	p.guidance.a_m_max = static_cast<float>(_node.get_parameter("traj_a_m_max").as_double());

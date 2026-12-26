@@ -14,7 +14,7 @@ web app ─MQTT─ bridge ─MAVLink─► PX4 ─forwarding (MAVLink instance w
 | Internal PX4 mode (multicopter) | This mode (fixed-wing) |
 |---|---|
 | `TrajectoryManager` picks the virtual target | Same algorithm, ported to C++ without ROS (`vtp_guidance.cpp`): the r\* rule, a search window of 100, and the same fallback to index 0 |
-| `FlightTaskTraj` sliding-mode law → `a_m`, `a_long` | Same equations and clamps, in `float`, plus a boundary layer on the switching term (see [Roll oscillation](#roll-oscillation-and-the-boundary-layer)). Unit tests check them against an independent port. |
+| `FlightTaskTraj` sliding-mode law → `a_m`, `a_long` | Same equations and clamps, in `float`, plus a boundary layer on the switching term (see [Roll oscillation](#roll-oscillation-and-the-boundary-layer)) and a [wrapped angle error](#drift-when-flying-south). Unit tests check them against an independent port. |
 | `a_m` and `a_long` → NED acceleration setpoint | Fixed-wing controllers don't use NED acceleration, so they are converted: |
 | — lateral `a_m` (flight-path y, positive right) | → `FixedWingLateralSetpoint.lateral_acceleration` (FRD y, the same axis in coordinated flight). PX4 limits it to `tan(FW_R_LIM)·g` and commands roll = atan(a/g). |
 | — longitudinal `a_long = clamp(k_long (v_t − v), ±a_long_max)` | → drives a speed reference, which becomes an **equivalent airspeed** setpoint through the wind triangle and PX4's EAS/TAS ratio. TECS tracks it. |
@@ -90,7 +90,11 @@ Current values (and defaults for new setups) are in `src/trajectory_mode_fw/conf
 
 The unit test `BoundaryLayerRemovesRollLimitCycle` covers it. **Tuning:** increase `phi` if roll is still too active, decrease it for tighter curves.
 
-**Known issue: drift when flying south.** `x_1 = lambda - lambda_d` is not wrapped to ±π, so `s` jumps by 2π when the course crosses ±180°, and the vehicle drifts off the path (about 20 m in a Gazebo flight). It does not come from the boundary layer: in an offline simulation of that path both laws drift about 24.5 m. Raising `eps` makes it worse. The internal PX4 mode does not wrap the angle either.
+## Drift when flying south
+
+`x_1 = lambda - lambda_d` was not wrapped to ±π. `lambda` and `gamma_t` come from `atan2`, so when the course crosses ±180° (south) `s` jumped by 2π and the vehicle steered away from the path. The mode now wraps `x_1`. The internal PX4 mode does not.
+
+On a 1.85 km path from the web planner (Gazebo `standard_vtol`, no wind), the vehicle was about 20 m off the path on the southbound leg before the fix. After it, the error stayed below 1.3 m from 250 m into the path to the end. The first 250 m still contain the acquisition transient (up to 27 m), because tracking starts within r\* = 30 m of the first point. The unit test `FollowsPathAcrossSouth` covers it.
 
 ## Tested
 

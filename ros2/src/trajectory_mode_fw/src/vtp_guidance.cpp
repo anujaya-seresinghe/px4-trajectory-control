@@ -129,7 +129,8 @@ GuidanceOutput computeGuidance(const ManagerOutput &in, const GuidanceParams &p)
 	}
 
 	// 3. Sliding mode states
-	const float x_1 = lambda - lambda_d;
+	// Wrapped to +-pi: lambda and gamma_t come from atan2 and jump by 2 pi when the course crosses south
+	const float x_1 = std::remainder(lambda - lambda_d, 2.f * static_cast<float>(M_PI));
 	const float x_2 = lambda_dot - lambda_d_dot;
 
 	const float sign_x2 = signNoZero(x_2);

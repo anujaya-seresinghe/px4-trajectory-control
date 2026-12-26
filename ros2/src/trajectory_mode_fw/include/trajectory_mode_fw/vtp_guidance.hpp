@@ -4,7 +4,7 @@
 //   TrajectoryManager -> PX4/src/modules/flight_mode_manager/tasks/Traj/trajectory_manager/TrajectoryManager.cpp
 //   VtpGuidance       -> PX4/src/modules/flight_mode_manager/tasks/Traj/FlightTaskTraj.cpp
 // The equations and the virtual target selection are kept identical to the PX4 code (float math), except for the
-// optional boundary layer GuidanceParams::phi (0 = the PX4 law).
+// optional boundary layer GuidanceParams::phi (0 = the PX4 law) and x_1 = lambda - lambda_d being wrapped to +-pi.
 
 #include <algorithm>
 #include <cstdint>

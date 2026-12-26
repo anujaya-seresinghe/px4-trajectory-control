@@ -3,7 +3,8 @@
 // ROS-free port of the PX4-internal Trajectory flight mode:
 //   TrajectoryManager -> PX4/src/modules/flight_mode_manager/tasks/Traj/trajectory_manager/TrajectoryManager.cpp
 //   VtpGuidance       -> PX4/src/modules/flight_mode_manager/tasks/Traj/FlightTaskTraj.cpp
-// The equations and the virtual target selection are kept identical to the PX4 code (float math).
+// The equations and the virtual target selection are kept identical to the PX4 code (float math), except for the
+// optional boundary layer GuidanceParams::phi (0 = the PX4 law).
 
 #include <algorithm>
 #include <cstdint>
@@ -65,6 +66,9 @@ struct GuidanceParams {
 	float alpha{1.4f};      // TRAJ_SMC_ALPHA
 	float beta{0.12f};      // TRAJ_SMC_BETA
 	float epsilon{0.05f};   // TRAJ_SMC_EPS
+	// Boundary layer of the switching term [rad]: epsilon * sat(s / phi) instead of epsilon * sign(s). The relay limit
+	// cycles through the roll lag of a fixed-wing. 0 = sign(s), like PX4. TRAJ_SMC_PHI
+	float phi{0.f};
 	float r_star{15.f};     // TRAJ_R_STAR
 	float k_long{0.5f};     // TRAJ_K_LONG
 	float a_m_max{2.f};     // TRAJ_A_M_MAX

@@ -14,7 +14,7 @@ web app ─MQTT─ bridge ─MAVLink─► PX4 ─forwarding (MAVLink instance w
 | Internal PX4 mode (multicopter) | This mode (fixed-wing) |
 |---|---|
 | `TrajectoryManager` picks the virtual target | Same algorithm, ported to C++ without ROS (`vtp_guidance.cpp`): the r\* rule, a search window of 100, and the same fallback to index 0 |
-| `FlightTaskTraj` sliding-mode law → `a_m`, `a_long` | Same equations and clamps, in `float`. Unit tests check them against an independent port. |
+| `FlightTaskTraj` sliding-mode law → `a_m`, `a_long` | Same equations and clamps, in `float`, plus a boundary layer on the switching term (see [Roll oscillation](#roll-oscillation-and-the-boundary-layer)). Unit tests check them against an independent port. |
 | `a_m` and `a_long` → NED acceleration setpoint | Fixed-wing controllers don't use NED acceleration, so they are converted: |
 | — lateral `a_m` (flight-path y, positive right) | → `FixedWingLateralSetpoint.lateral_acceleration` (FRD y, the same axis in coordinated flight). PX4 limits it to `tan(FW_R_LIM)·g` and commands roll = atan(a/g). |
 | — longitudinal `a_long = clamp(k_long (v_t − v), ±a_long_max)` | → drives a speed reference, which becomes an **equivalent airspeed** setpoint through the wind triangle and PX4's EAS/TAS ratio. TECS tracks it. |
@@ -62,6 +62,7 @@ Values are checked against the same ranges as the PX4 parameters, and an out-of-
 | Parameter | Default | Same as |
 |---|---|---|
 | `traj_smc_alpha`, `traj_smc_beta`, `traj_smc_eps` | 1.4, 0.12, 0.05 | `TRAJ_SMC_ALPHA/BETA/EPS` |
+| `traj_smc_phi` | 0.1 | none (`TRAJ_SMC_PHI` over MAVLink): boundary layer [rad], `eps * sat(s / phi)`; 0 = `eps * sign(s)` like PX4, which oscillates in roll |
 | `traj_r_star` | 15 m | `TRAJ_R_STAR` |
 | `traj_k_long`, `traj_a_long_max` | 0.5, 0.3 m/s² | `TRAJ_K_LONG`, `TRAJ_A_LONG_MAX` |
 | `traj_a_m_max` | 2 m/s² | `TRAJ_A_M_MAX` |
@@ -70,6 +71,26 @@ Values are checked against the same ranges as the PX4 parameters, and an out-of-
 | `mavlink_local_port`, `mavlink_remote_host`, `mavlink_remote_port` | 14590, 127.0.0.1, 14591 | its PX4 MAVLink instance |
 
 Current values (and defaults for new setups) are in `src/trajectory_mode_fw/config/params.yaml`.
+
+## Roll oscillation and the boundary layer
+
+**Symptom.** With the original law a fixed-wing rolled continuously from side to side, even on a straight path and only centimetres away from it.
+
+**Cause.** The switching term `eps * sign(s)` always commands the full ±`eps`. A fixed-wing has to roll before it turns, so by the time it responds it has crossed the path and the sign flips: a limit cycle. More `eps` gives more roll, and a slower roll response gives a slower, wider oscillation. Lowering `eps` is not a fix, because this term is what pulls the vehicle back to the path: in an offline simulation, `eps` ≤ 0.1 left it 8–14 m to the side.
+
+**Fix.** `eps * sat(s / phi)` replaces `eps * sign(s)`, so the command goes smoothly through zero near the path and is unchanged for `|s| > phi`. `phi` is `traj_smc_phi` (`TRAJ_SMC_PHI`), 0.1 rad by default; 0 gives the original law. The internal PX4 mode is not changed.
+
+**Result.** Gazebo `standard_vtol`, no wind, `eps` 0.75, `beta` 0.2, `r*` 30 m, both laws in one flight over the same path shape:
+
+| | `phi` = 0 (original) | `phi` = 0.1 |
+|---|---|---|
+| Roll, peak to peak, first / second straight | 24.3° / 24.1° | 6.5° / 2.5° |
+| RMS path error, straights | 0.40–0.44 m | 0.13–0.21 m |
+| RMS / max path error, 200 m radius curves | 0.48 / 0.98 m | 0.57 / 1.33 m |
+
+The unit test `BoundaryLayerRemovesRollLimitCycle` covers it. **Tuning:** increase `phi` if roll is still too active, decrease it for tighter curves.
+
+**Known issue: drift when flying south.** `x_1 = lambda - lambda_d` is not wrapped to ±π, so `s` jumps by 2π when the course crosses ±180°, and the vehicle drifts off the path (about 20 m in a Gazebo flight). It does not come from the boundary layer: in an offline simulation of that path both laws drift about 24.5 m. Raising `eps` makes it worse. The internal PX4 mode does not wrap the angle either.
 
 ## Tested
 

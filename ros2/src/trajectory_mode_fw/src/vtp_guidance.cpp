@@ -160,7 +160,8 @@ GuidanceOutput computeGuidance(const ManagerOutput &in, const GuidanceParams &p)
 						     + ((r * beta) / alpha) * x_2_pow_two_minus_alpha);
 	}
 
-	const float a_m_disc = (1.0f / cos_m) * epsilon * signNoZero(s);
+	const float switching = p.phi > 0.f ? constrain(s / p.phi, -1.f, 1.f) : signNoZero(s);
+	const float a_m_disc = (1.0f / cos_m) * epsilon * switching;
 
 	GuidanceOutput out;
 	out.a_m = constrain(a_m_eq + a_m_disc, -p.a_m_max, p.a_m_max);

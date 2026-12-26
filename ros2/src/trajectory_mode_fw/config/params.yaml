@@ -3,8 +3,9 @@ trajectory_mode_fw:
   ros__parameters:
     # Guidance (same meaning and defaults as the PX4 TRAJ_* parameters of the internal mode)
     traj_smc_alpha: 1.4
-    traj_smc_beta: 0.5
-    traj_smc_eps: 0.1
+    traj_smc_beta: 0.2
+    traj_smc_eps: 0.75
+    traj_smc_phi: 0.1        # [rad] boundary layer: eps * sat(s / phi); 0 = eps * sign(s) (oscillates in roll)
     traj_r_star: 30.0        # [m]
     traj_k_long: 0.5
     traj_a_m_max: 8.0        # [m/s^2] lateral acceleration limit (PX4 also limits it to tan(FW_R_LIM)*g)

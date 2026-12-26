@@ -1,0 +1,19 @@
+# JSBSim wind test: PX4 + JSBSim, and the ROS 2 fixed-wing Trajectory mode. Used by run_wind_test.py.
+#
+# Not on the host network: both containers share a network namespace of their own, so this runs next to (and doesn't
+# touch) px4_gazebo_container, trajectory_mode_fw and the ground station.
+name: vtp_jsbsim
+services:
+  px4_jsbsim:
+    build: .
+    image: vtp-px4-jsbsim
+    init: true
+
+  trajectory_mode_fw:
+    image: trajectory-control-vtp-los-angle-trajectory_mode_fw
+    network_mode: service:px4_jsbsim
+    init: true
+    volumes:
+      # The gains in use; read-only, so parameter changes made in a test are not saved to the repository
+      - ../../ros2/src/trajectory_mode_fw/config/params.yaml:/ws/install/trajectory_mode_fw/share/trajectory_mode_fw/config/params.yaml:ro
+      - ./send_path.py:/send_path.py:ro

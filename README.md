@@ -1,8 +1,8 @@
 Trajectory controller based on the approach presented in [Chen et al. (2019)](https://doi.org/10.1016/j.ast.2019.02.034) with the assumption that the virtual target point is not moving independent of the UAV which works for both VTOLs and quadcopters. 
 
 
-![Overview](docs/img/overview1.gif)
-![Overview](docs/img/overview2.gif)
+![Fixed-wing tracking in the 3D view](docs/img/fw_tracking_3d.gif)
+![Fixed-wing tracking of a whole path](docs/img/fw_tracking_map.gif)
 
 The implementation uses a terminal non-singular sliding mode controller with lateral acceleration as the output with the added modification to LOS range rate mentioned in [Chen et al. (2019)](https://doi.org/10.1016/j.ast.2019.02.034)
 
@@ -122,11 +122,7 @@ Near the path the command now goes smoothly through zero; for $|s| > \phi$ it is
 
 **Second fix: drift when flying south.** The angle error $\lambda - \lambda_d$ was not wrapped to $\pm\pi$, so it jumped by $2\pi$ when the course crossed south and the UAV drifted about 20 m off the path. It is now wrapped, and the error on the same path stays below 2 m after the first 250 m, where the UAV is still joining the path.
 
-The controller with both fixes, in fixed-wing mode (Gazebo standard VTOL):
-
-![Following a whole path](docs/img/fw_tracking_map.gif)
-
-![Straight and turn in the 3D view](docs/img/fw_tracking_3d.gif)
+The two animations at the top of this page show the controller with both fixes, in fixed-wing mode (Gazebo standard VTOL).
 
 Both fixes are in the ROS 2 fixed-wing mode only; the internal PX4 multicopter mode is unchanged. Details: [ros2/README.md](ros2/README.md#roll-oscillation-and-the-boundary-layer).
 

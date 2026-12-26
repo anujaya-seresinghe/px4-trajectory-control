@@ -283,6 +283,30 @@ TEST(FwTrajectoryController, BoundaryLayerRemovesRollLimitCycle)
 	EXPECT_LT(smooth.max_error, 0.5f);
 }
 
+TEST(FwTrajectoryController, FollowsPathAcrossSouth)
+{
+	// The course crosses +-180 deg in the turns, where lambda and gamma_t wrap at different times
+	FwControllerParams params;
+	params.guidance.beta = 0.2f;
+	params.guidance.epsilon = 0.75f;
+	params.guidance.phi = 0.1f;
+	params.guidance.r_star = 30.f;
+	params.guidance.a_m_max = 8.f;
+
+	for (const float heading_deg : {90.f, 135.f, 170.f, 180.f, -170.f}) {
+		SCOPED_TRACE(testing::Message() << "initial heading " << heading_deg);
+		const float heading = heading_deg * float(M_PI) / 180.f;
+		const Trajectory path = sim::makePath(0.f, 0.f, heading);
+		sim::Aircraft aircraft;
+		aircraft.course = heading;
+		aircraft.x = -20.f * std::cos(heading);
+		aircraft.y = -20.f * std::sin(heading);
+		const sim::Result r = sim::fly(aircraft, path, params, 400.f, 10.f);
+		EXPECT_TRUE(r.finished);
+		EXPECT_LT(r.max_error, 3.f);
+	}
+}
+
 TEST(PathAcquisition, NoCaptureWhileFlyingAgainstThePath)
 {
 	PathAcquisition acquisition;

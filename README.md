@@ -65,7 +65,7 @@ PX4's fixed-wing controllers do not accept acceleration setpoints, so for a VTOL
 2. **Parameters:** `TRAJ_*` (same names as the PX4 parameters) through the MAVLink parameter protocol, addressed to compid 191. Changes are saved to `ros2/src/trajectory_mode_fw/config/params.yaml`.
 3. **Guidance, every cycle (`FwTrajectoryController`):**
    - **Acquisition:** fly to a lead-in point behind the target point, then along the path direction into it. This continues until the vehicle is within r\* and flying along the path. A fixed-wing cannot slow down to reach the point the way a multicopter does.
-   - **Tracking:** the unchanged `TrajectoryManager` virtual-target selection and sliding-mode law of the internal mode, giving `a_m` and `a_long`. If the target is lost for 3 s, it acquires the current point again.
+   - **Tracking:** the `TrajectoryManager` virtual-target selection of the internal mode, unchanged, and its sliding-mode law with [two fixes for fixed-wing flight](#fixing-the-fixed-wing-roll-oscillation), giving `a_m` and `a_long`. If the target is lost for 3 s, it acquires the current point again.
    - **Finished:** at the end of the path it holds its course.
 4. **Setpoints (uXRCE-DDS):**
    - `a_m` → `FixedWingLateralSetpoint.lateral_acceleration` (PX4 commands roll = atan(a/g));
@@ -75,8 +75,32 @@ PX4's fixed-wing controllers do not accept acceleration setpoints, so for a VTOL
 
 The mode registers with PX4 once the VTOL is in fixed-wing flight, because PX4 only accepts fixed-wing setpoints then. For a VTOL, the web GCS's **Plan trajectory** selects this mode instead of the internal one. Details: [ros2/README.md](ros2/README.md).
 
+### Fixing the fixed-wing roll oscillation
 
+With the original law, a fixed-wing rolled from side to side continuously (about 24° peak to peak every 3 s), even on a straight path.
 
+**Cause.** The sliding-mode law contains the switching term $\varepsilon\,\mathrm{sign}(s)$, which always commands the full $\pm\varepsilon$, even centimetres from the path. A fixed-wing must roll before it turns, so by the time it responds it has crossed the path and the sign flips. This repeats forever as a limit cycle. Lowering $\varepsilon$ does not solve it: the same term pulls the UAV back to the path, and without enough of it the UAV flies metres to the side.
+
+**Fix.** The sign function is replaced with a saturation function, which gives a boundary layer of width $\phi$ around $s = 0$:
+
+$$
+\varepsilon\,\mathrm{sign}(s) \;\rightarrow\; \varepsilon\,\mathrm{sat}\left(\frac{s}{\phi}\right), \qquad
+\mathrm{sat}(x) = \max(-1, \min(1, x))
+$$
+
+Near the path the command now goes smoothly through zero; for $|s| > \phi$ it is the same as before. $\phi$ is the new parameter `traj_smc_phi` (0.1 rad by default, 0 = original law). A larger $\phi$ gives smoother roll, a smaller one tighter tracking in curves.
+
+**Result** (Gazebo standard VTOL, no wind, both laws in one flight over the same path shape):
+
+| | Original | With boundary layer |
+|---|---|---|
+| Roll on straights, peak to peak | 24° | 2.5–6.5° |
+| RMS path error on straights | 0.40–0.44 m | 0.13–0.21 m |
+| Maximum path error in curves | 0.98 m | 1.33 m |
+
+**Second fix: drift when flying south.** The angle error $\lambda - \lambda_d$ was not wrapped to $\pm\pi$, so it jumped by $2\pi$ when the course crossed south and the UAV drifted about 20 m off the path. It is now wrapped, and the error on the same path stays below 1.3 m after the first 250 m, where the UAV is still joining the path.
+
+Both fixes are in the ROS 2 fixed-wing mode only; the internal PX4 multicopter mode is unchanged. Details: [ros2/README.md](ros2/README.md#roll-oscillation-and-the-boundary-layer).
 
 ## Setting up
 Build the PX4 docker container and inside the container:

@@ -94,7 +94,7 @@ The unit test `BoundaryLayerRemovesRollLimitCycle` covers it. **Tuning:** increa
 
 `x_1 = lambda - lambda_d` was not wrapped to ±π. `lambda` and `gamma_t` come from `atan2`, so when the course crosses ±180° (south) `s` jumped by 2π and the vehicle steered away from the path. The mode now wraps `x_1`. The internal PX4 mode does not.
 
-On a 1.85 km path from the web planner (Gazebo `standard_vtol`, no wind), the vehicle was about 20 m off the path on the southbound leg before the fix. After it, the error stayed below 1.3 m from 250 m into the path to the end. The first 250 m still contain the acquisition transient (up to 27 m), because tracking starts within r\* = 30 m of the first point. The unit test `FollowsPathAcrossSouth` covers it.
+On a 1.85 km path from the web planner (Gazebo `standard_vtol`, no wind), the vehicle was about 20 m off the path on the southbound leg before the fix. After it, the error stayed below 2 m from 250 m into the path to the end, in two flights. The first 250 m still contain the acquisition transient (up to 27 m), because tracking starts within r\* = 30 m of the first point. The unit test `FollowsPathAcrossSouth` covers it.
 
 ## Tested
 

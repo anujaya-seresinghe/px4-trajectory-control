@@ -118,7 +118,15 @@ Near the path the command now goes smoothly through zero; for $|s| > \phi$ it is
 | RMS path error on straights | 0.40–0.44 m | 0.13–0.21 m |
 | Maximum path error in curves | 0.98 m | 1.33 m |
 
-**Second fix: drift when flying south.** The angle error $\lambda - \lambda_d$ was not wrapped to $\pm\pi$, so it jumped by $2\pi$ when the course crossed south and the UAV drifted about 20 m off the path. It is now wrapped, and the error on the same path stays below 1.3 m after the first 250 m, where the UAV is still joining the path.
+![Roll before and after the fix](docs/img/fw_roll_before_after.gif)
+
+**Second fix: drift when flying south.** The angle error $\lambda - \lambda_d$ was not wrapped to $\pm\pi$, so it jumped by $2\pi$ when the course crossed south and the UAV drifted about 20 m off the path. It is now wrapped, and the error on the same path stays below 2 m after the first 250 m, where the UAV is still joining the path.
+
+The controller with both fixes, in fixed-wing mode (Gazebo standard VTOL):
+
+![Following a whole path](docs/img/fw_tracking_map.gif)
+
+![Straight and turn in the 3D view](docs/img/fw_tracking_3d.gif)
 
 Both fixes are in the ROS 2 fixed-wing mode only; the internal PX4 multicopter mode is unchanged. Details: [ros2/README.md](ros2/README.md#roll-oscillation-and-the-boundary-layer).
 

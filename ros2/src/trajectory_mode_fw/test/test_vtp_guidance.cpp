@@ -233,6 +233,56 @@ TEST(FwTrajectoryController, FollowsPathFromAnyStartAggressiveGains)
 	expectFollows(params, 20.f);
 }
 
+namespace
+{
+
+struct Steady {
+	float roll_pp; // [deg]
+	float max_error; // [m]
+};
+
+// Straight path from 3 m beside it, after 40 s: any remaining roll motion is a limit cycle
+Steady flyStraight(float phi)
+{
+	FwControllerParams params;
+	params.guidance.beta = 0.2f;
+	params.guidance.epsilon = 0.75f;
+	params.guidance.r_star = 30.f;
+	params.guidance.a_m_max = 8.f;
+	params.guidance.phi = phi;
+
+	FwTrajectoryController controller;
+	controller.load(straightNorth(4000));
+	sim::Aircraft aircraft;
+	aircraft.x = -60.f;
+	aircraft.y = 3.f;
+	float roll_min = INFINITY, roll_max = -INFINITY, max_error = 0.f;
+
+	for (int i = 0; i < 5000; ++i) {
+		const FwControllerOutput out = controller.update(aircraft.pos(), aircraft.vel(), 0.02f, params);
+		aircraft.step(out.a_m, 0.02f);
+
+		if (i > 2000) {
+			roll_min = std::min(roll_min, aircraft.roll);
+			roll_max = std::max(roll_max, aircraft.roll);
+			max_error = std::max(max_error, std::abs(aircraft.y));
+		}
+	}
+
+	return {(roll_max - roll_min) * 180.f / float(M_PI), max_error};
+}
+
+} // namespace
+
+TEST(FwTrajectoryController, BoundaryLayerRemovesRollLimitCycle)
+{
+	EXPECT_GT(flyStraight(0.f).roll_pp, 5.f); // eps * sign(s) through the roll lag: the reason for phi
+
+	const Steady smooth = flyStraight(0.1f);
+	EXPECT_LT(smooth.roll_pp, 1.f);
+	EXPECT_LT(smooth.max_error, 0.5f);
+}
+
 TEST(PathAcquisition, NoCaptureWhileFlyingAgainstThePath)
 {
 	PathAcquisition acquisition;
